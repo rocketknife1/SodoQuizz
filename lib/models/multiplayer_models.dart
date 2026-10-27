@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../core/electric_chair.dart';
+import '../core/lang.dart';
 import '../core/tanks.dart';
 import '../core/stable_hash.dart';
 import '../core/theme.dart';
@@ -199,6 +200,11 @@ class MatchInfo {
   final Timestamp? startedAt;
   final MatchGameMode gameMode;
 
+  /// Limba celui care a creat camera (`ro`/`en`), scrisă la creare. Toată
+  /// camera de Impostorul vede cuvântul în limba asta, ca indiciile pe
+  /// litere să se potrivească între jucători cu limbi diferite.
+  final String? roomLang;
+
   /// Câmpuri de sincronizare a rundei — folosite doar în modurile cu rundă
   /// comună ([MatchGameMode.higherLower], [MatchGameMode.quizzTanks]), dar
   /// scrise (cu valori implicite, neutre) și pentru [MatchGameMode.classic],
@@ -323,6 +329,7 @@ class MatchInfo {
     this.exists = true,
     this.startedAt,
     this.gameMode = MatchGameMode.classic,
+    this.roomLang,
     this.roundIndex = 0,
     this.roundPhase = RoundPhase.answering,
     this.roundAnswers = const {},
@@ -371,6 +378,7 @@ class MatchInfo {
         (m) => m.name == data['gameMode'],
         orElse: () => MatchGameMode.classic,
       ),
+      roomLang: data['lang'] as String?,
       roundIndex: round,
       roundPhase: RoundPhase.values.firstWhere(
         (p) => p.name == data['roundPhase'],
@@ -430,6 +438,8 @@ class MatchInfo {
         'playerIds': playerIds,
         'createdAt': FieldValue.serverTimestamp(),
         'gameMode': gameMode.name,
+        // toMap se cheamă doar la crearea camerei: limba creatorului
+        'lang': roomLang ?? L10n.current.code,
         'roundIndex': 0,
         'roundPhase': RoundPhase.answering.name,
         'roundAnswers': <String, String>{},

@@ -38,8 +38,8 @@ Future<List<Question>> _loadAllQuestions() async {
 /// Traducerea în engleză a unei categorii, din `intrebari_en.json` de lângă
 /// `intrebari.json`: doar textele, pe id. Lipsește fișierul sau o întrebare
 /// → rămâne textul în română, nu se strică nimic.
-Future<Map<String, dynamic>?> _loadEnglish(GameMode mode) async {
-  if (!L10n.isEn) return null;
+Future<Map<String, dynamic>?> _loadEnglish(GameMode mode, bool english) async {
+  if (!english) return null;
   try {
     final raw = await rootBundle.loadString(mode.questionsAssetPath.replaceFirst('intrebari.json', 'intrebari_en.json'));
     return jsonDecode(raw) as Map<String, dynamic>;
@@ -48,11 +48,11 @@ Future<Map<String, dynamic>?> _loadEnglish(GameMode mode) async {
   }
 }
 
-Future<List<Question>> _loadQuestionsForMode(GameMode mode) async {
+Future<List<Question>> _loadQuestionsForMode(GameMode mode, {bool? english}) async {
   final jsonString = await rootBundle.loadString(mode.questionsAssetPath);
   final jsonData = jsonDecode(jsonString) as Map<String, dynamic>;
   final categories = jsonData['categorii'] as Map<String, dynamic>;
-  final en = await _loadEnglish(mode);
+  final en = await _loadEnglish(mode, english ?? L10n.isEn);
   final enNames = (en?['descrieri'] as Map?)?.cast<String, dynamic>() ?? const {};
   final enItems = (en?['q'] as Map?)?.cast<String, dynamic>() ?? const {};
   final questions = <Question>[];
@@ -125,6 +125,17 @@ Future<List<Question>> imagePool() async {
   final imgs = all.where((q) => q.imageAssetPath != null).toList()..sort((a, b) => a.id.compareTo(b.id));
   _imagePoolCache = Future.value(imgs);
   return imgs;
+}
+
+/// Pozele într-o limbă anume, fără să atingă cache-ul limbii jucătorului —
+/// pentru Impostorul, unde toată camera vede cuvântul în limba gazdei.
+Future<List<Question>> imagePoolIn(AppLanguage lang) async {
+  if (lang == L10n.current) return imagePool();
+  final batches = await Future.wait(gameModes
+      .where((m) => !m.locked)
+      .map((m) => _loadQuestionsForMode(m, english: lang == AppLanguage.en)));
+  return batches.expand((q) => q).where((q) => q.imageAssetPath != null).toList()
+    ..sort((a, b) => a.id.compareTo(b.id));
 }
 
 List<FlashPic> flashPicsFrom(List<Question> pool) =>

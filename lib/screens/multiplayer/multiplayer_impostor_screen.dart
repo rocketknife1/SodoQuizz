@@ -43,7 +43,9 @@ class _MultiplayerImpostorScreenState extends State<MultiplayerImpostorScreen> {
   late final Stream<MatchInfo> _matchStream = _mp.watchMatch(widget.matchId);
   late final Stream<List<MatchPlayer>> _playersStream = _mp.watchPlayers(widget.matchId);
 
-  Map<String, List<ImpostorPic>> _byCategory = const {};
+  /// Pozele în fiecare limbă: cuvântul se ia în limba camerei
+  /// ([MatchInfo.roomLang]), traducerea în limba ta doar se afișează.
+  Map<AppLanguage, Map<String, List<ImpostorPic>>> _byLang = const {};
   bool _ready = false;
 
   int _lastRoundIndex = -1;
@@ -69,10 +71,12 @@ class _MultiplayerImpostorScreenState extends State<MultiplayerImpostorScreen> {
   }
 
   Future<void> _load() async {
-    final byCat = impostorPicsByCategory(await imagePool());
+    final byLang = {
+      for (final lang in AppLanguage.values) lang: impostorPicsByCategory(await imagePoolIn(lang)),
+    };
     if (!mounted) return;
     setState(() {
-      _byCategory = byCat;
+      _byLang = byLang;
       _ready = true;
     });
   }
@@ -89,12 +93,25 @@ class _MultiplayerImpostorScreenState extends State<MultiplayerImpostorScreen> {
 
   String _impostorFor(MatchInfo info) => const ImpostorGame().impostorFor(info.playerIds, _seed(), info.roundIndex);
 
-  (ImpostorPic real, ImpostorPic impostor) _wordsFor(int round) =>
-      const ImpostorGame().wordsFor(byCategory: _byCategory, seed: _seed(), round: round);
+  (ImpostorPic real, ImpostorPic impostor) _wordsFor(int round, AppLanguage lang) =>
+      const ImpostorGame().wordsFor(byCategory: _byLang[lang] ?? const {}, seed: _seed(), round: round);
 
-  String _myWord(MatchInfo info) {
-    final (real, impostor) = _wordsFor(info.roundIndex);
+  /// Limba camerei; camerele vechi, fără câmpul `lang`, rămân pe limba ta.
+  AppLanguage _roomLang(MatchInfo info) =>
+      info.roomLang == null ? L10n.current : AppLanguage.fromCode(info.roomLang!);
+
+  String _wordIn(MatchInfo info, AppLanguage lang) {
+    final (real, impostor) = _wordsFor(info.roundIndex, lang);
     return _mp.currentPlayerId == _impostorFor(info) ? impostor.answer : real.answer;
+  }
+
+  String _myWord(MatchInfo info) => _wordIn(info, _roomLang(info));
+
+  /// Cuvântul în limba ta, când camera e în altă limbă (altfel null).
+  String? _myTranslation(MatchInfo info) {
+    if (_roomLang(info) == L10n.current) return null;
+    final own = _wordIn(info, L10n.current);
+    return own == _myWord(info) ? null : own;
   }
 
   int _secondsLeft(MatchInfo info, int total) {
@@ -301,6 +318,8 @@ class _MultiplayerImpostorScreenState extends State<MultiplayerImpostorScreen> {
         Text(tr('Cuvântul tău', 'Your word'), style: const TextStyle(color: Colors.white54, fontSize: 12.5, fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         Text(myWord, style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 1)),
+        if (_myTranslation(info) case final t?)
+          Text('($t)', style: const TextStyle(color: Colors.white54, fontSize: 13, fontWeight: FontWeight.w600)),
         const SizedBox(height: 10),
         Container(
           width: 34,

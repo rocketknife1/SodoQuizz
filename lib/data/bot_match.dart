@@ -15,6 +15,7 @@ import '../core/electric_chair.dart';
 import '../core/unknown_game.dart';
 import '../core/flash_game.dart';
 import '../core/impostor_game.dart';
+import '../core/lang.dart';
 import '../models/multiplayer_models.dart';
 import '../models/question.dart';
 import 'culture_questions.dart';
@@ -303,7 +304,7 @@ class BotMatch {
         final id = bot.currentPlayerId;
         if (info.roundAnswers.containsKey(id)) continue;
         _act(bot, phaseKey, impostorClueSeconds, (i) async {
-          final byCat = impostorPicsByCategory(await imagePool());
+          final byCat = impostorPicsByCategory(await imagePoolIn(i.roomLang == null ? L10n.current : AppLanguage.fromCode(i.roomLang!)));
           final impostorId = const ImpostorGame().impostorFor(info.playerIds, stableHash(matchId), i.roundIndex);
           final (real, fake) =
               const ImpostorGame().wordsFor(byCategory: byCat, seed: stableHash(matchId), round: i.roundIndex);
@@ -317,7 +318,7 @@ class BotMatch {
         final id = bot.currentPlayerId;
         if (info.roundVotes.containsKey(id)) continue;
         _act(bot, phaseKey, impostorVoteSeconds, (i) async {
-          final byCat = impostorPicsByCategory(await imagePool());
+          final byCat = impostorPicsByCategory(await imagePoolIn(i.roomLang == null ? L10n.current : AppLanguage.fromCode(i.roomLang!)));
           final impostorId = const ImpostorGame().impostorFor(info.playerIds, stableHash(matchId), i.roundIndex);
           final (real, fake) =
               const ImpostorGame().wordsFor(byCategory: byCat, seed: stableHash(matchId), round: i.roundIndex);

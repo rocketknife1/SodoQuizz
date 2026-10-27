@@ -43,4 +43,15 @@ void main() {
     expect(notebooks.answer, r'$20');
     expect(notebooks.prompt, 'How much do 5 notebooks cost?');
   });
+
+  test('Impostorul: pozele în limba camerei, aceleași id-uri în ambele limbi', () async {
+    L10n.language.value = AppLanguage.ro;
+    final ro = await imagePoolIn(AppLanguage.ro);
+    final en = await imagePoolIn(AppLanguage.en);
+    expect(en.map((q) => q.id).toList(), ro.map((q) => q.id).toList());
+    expect(ro.firstWhere((q) => q.id == 'ani_001').answer, 'LEUL');
+    expect(en.firstWhere((q) => q.id == 'ani_001').answer, 'LION');
+    // limba jucătorului nu s-a schimbat din cauza încărcării pe engleză
+    expect((await imagePool()).firstWhere((q) => q.id == 'ani_001').answer, 'LEUL');
+  });
 }
