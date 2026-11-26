@@ -87,4 +87,4 @@ Instrucțiunile de build pentru Android și publicare sunt în
 ## Feedback
 
 Jocul e în beta. Erorile și ideile se pot trimite pe Discord:
-https://discord.gg/V7Kmcgbg7
+https://discord.gg/6bhpm85v48

@@ -9,7 +9,9 @@ import 'googly_eyes.dart';
 import 'mascot_props.dart';
 import 'mascot_sync.dart';
 
-const _discordInviteUrl = 'https://discord.gg/V7Kmcgbg7';
+// Invitația permanentă a serverului District 404 (2026-11-26); cea veche, V7Kmcgbg7, expirase.
+// Dacă se schimbă: aici, în README.md și o versiune nouă a jocului.
+const _discordInviteUrl = 'https://discord.gg/6bhpm85v48';
 const _discordBlurple = Color(0xFF5865F2);
 const _martianGreen = Color(0xFF3BC17A);
 
